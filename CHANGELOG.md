@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.2]
+
+- Show message count, context usage, model and thinking level in a two-line `/status` reply. `/new` returns the same summary after resetting the context.
+- Report `/compact` success only after the summary is written. Show distinct replies when there is nothing to compact, the task fails or it is cancelled. `/stop` remains available during compaction.
+- Use English for all command replies, including safety notices and errors.
+- Simplify README links and document installed extensions in both languages.
+
 ## [0.1.1]
 
 - Explain model safety blocks in `/status` for chat-initiated runs without exposing raw error details.
