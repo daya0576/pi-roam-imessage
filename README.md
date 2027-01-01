@@ -12,11 +12,15 @@
 
 ## Setup
 
-1. Run Pi Roam 1.12 on a Mac signed in to Messages. Verify Full Disk Access and Messages automation for the server.
+**Required: a dedicated iMessage account.** Sign in to Messages on the server Mac with an Apple Account reserved for the agent. Keep your personal iMessage account separate.
+
+Agents can follow the [onboarding runbook](docs/onboarding.md) for installation, migration, single-chat verification and rollback.
+
+1. Run Pi Roam 1.12 on that Mac. Verify Full Disk Access and Messages automation for the server.
 2. Create one dedicated **Private Project** in Pi Roam, for example `iMessage`. Choose an available default model and limit the tools it can use. Every member of an allowed group can issue commands.
-3. Run `pi-roam plugin install "$PWD" --yes` from the repository root. Without configuration the listener stays idle.
+3. Run `pi-roam plugin install https://github.com/daya0576/pi-roam-imessage.git --yes` with Pi Roam running. Without configuration the listener stays idle.
 4. Create `~/.config/pi-roam-imessage/` (`0700`). Save only the dedicated project’s ID in `~/.config/pi-roam-imessage/project`. We recommend `~/.config/pi-roam-imessage/workspace/` as the project’s working folder. See the [configuration overview](docs/architecture.md#51-configuration-overview).
-5. Prevent duplicate replies from the previous responder and preserve an active delivery path for scheduled notifications. Copy the original `chatAllowlist` from `settings.json` into `config.json` (`0600`) or replace the fictional chat ID below.
+5. Start with one approved direct chat. Replace the fictional GUID below before saving `config.json` (`0600`). For migrations, transfer only approved chats, preserve existing `chatAllowlist` exclusions and scheduled notifications, and prevent duplicate replies from the old responder.
 
 **Saving this configuration enables real delivery.** The first start skips existing messages. The plugin creates private sessions on demand. `/help` works without a session.
 

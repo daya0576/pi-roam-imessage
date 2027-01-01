@@ -12,11 +12,15 @@
 
 ## 安装和配置
 
-1. 在已登录「信息」的 Mac 上运行 Pi Roam 1.12。确认 Server 有完全磁盘访问权限和控制「信息」的权限。
+**必须准备一个专用的 iMessage 账号。** 在运行 Server 的 Mac 上，用专为 Agent 准备的 Apple 账号登录「信息」。请勿与个人日常使用的 iMessage 账号混用。
+
+请 Agent 按[接入操作手册](docs/onboarding.zh-CN.md)完成安装、旧服务切换、单聊验收和回退。
+
+1. 在这台 Mac 上运行 Pi Roam 1.12。确认 Server 有完全磁盘访问权限和控制「信息」的权限。
 2. 在 Pi Roam 中创建一个专用的**私有项目（Private Project）**，例如 `iMessage`。设置可用的默认模型并限制工具权限。获准群聊的所有成员都可以发送命令。
-3. 在仓库根目录运行 `pi-roam plugin install "$PWD" --yes`。缺少配置时插件不监听。
+3. 在 Pi Roam 运行时执行 `pi-roam plugin install https://github.com/daya0576/pi-roam-imessage.git --yes`。缺少配置时插件不监听。
 4. 创建 `~/.config/pi-roam-imessage/`（`0700`）。将专用项目的 ID 单独写入 `~/.config/pi-roam-imessage/project`。建议将项目工作目录设为 `~/.config/pi-roam-imessage/workspace/`。详见[配置总览](docs/architecture.zh-CN.md#51-配置总览)。
-5. 确认旧服务不会重复回复，且定时通知仍有投递路径。将旧版 `settings.json` 的 `chatAllowlist` 原样放入 `config.json`（`0600`），或替换下方虚构的聊天标识。
+5. 首次安装先选一个获准的私聊，用实际 GUID 替换下方的虚构标识，再保存 `config.json`（`0600`）。迁移时只接管获准的聊天，保留旧 `chatAllowlist` 的排除规则和定时通知的投递路径，避免新旧服务同时回复。
 
 **保存后会真实收发。** 首次启动跳过已有消息，插件按需创建私有会话。`/help` 无需创建会话。
 

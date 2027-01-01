@@ -1,5 +1,7 @@
 # iMessage plugin development
 
+For installation, migration or onboarding, follow the [agent runbook](docs/onboarding.md) ([简体中文](docs/onboarding.zh-CN.md)).
+
 ## Workflow
 
 - Inspect the affected code, tests and working tree first. Keep small changes focused. Preserve unrelated edits and use an isolated worktree when changes overlap. Pi Roam loads the installed source directory, so verify that it contains the intended changes before applying.
