@@ -1,6 +1,6 @@
 # iMessage
 
-A minimal Pi Roam plugin for iMessage and SMS on macOS.
+A minimal Pi Roam plugin for iMessage on macOS.
 
 ## Features
 

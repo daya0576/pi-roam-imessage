@@ -1,6 +1,6 @@
 # iMessage
 
-一款极简的 Pi Roam 插件，支持在 macOS 上收发 iMessage 和短信。
+一款连接 macOS 上的 iMessage 与 Pi Roam 的极简插件。
 
 ## 功能特点
 
