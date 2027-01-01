@@ -38,7 +38,7 @@ import { stopConversation } from "@earendil-works/pi-roam/v1/worker/sessions";
 import type { MentionTypeName } from "@earendil-works/pi-roam/v1/mentions";
 import { Control, Relay, FileTools, switches } from "../own.ts";
 import { imessagePlugin as imessage } from "../plugin.ts";
-import { finalReply, onlyChat } from "./routing.ts";
+import { finalReply, onlyChat, safetyNotice } from "./routing.ts";
 
 export default defineFacet((host, facet) => {
   host.serve(
@@ -93,9 +93,23 @@ export default defineFacet((host, facet) => {
           if (action === "status") {
             const live = await open.durable.snapshot(LiveDoc, id, ctx);
             const queue = await open.durable.snapshot(InboxDoc, id, ctx);
-            return {
-              text: `Pi Roam · ${live?.run ? "运行中" : "空闲"} · 排队 ${queue?.items.length ?? 0}`,
-            };
+            const status = `Pi Roam · ${live?.run ? "运行中" : "空闲"} · 排队 ${queue?.items.length ?? 0}`;
+            const first = live?.runFailure?.first;
+            if (live?.run || first === undefined) return { text: status };
+            const notice = await safetyNotice(
+              live?.runFailure,
+              async (cursor) =>
+                open.durable.commit(
+                  (tx) => tx.scanEntries(
+                    { conversationId: id, minEntryId: first, order: "ascending" },
+                    100,
+                    cursor,
+                  ),
+                  ctx,
+                ),
+              imessage.name,
+            );
+            return { text: status + notice };
           }
           if (action !== "compact")
             await stopConversation(open, current.main, ctx);

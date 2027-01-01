@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync, readdirSync } from "node:fs";
 import { prepareAttachments } from "../Server/imessage/attachments.ts";
-import { finalReply } from "../Worker/routing.ts";
+import { finalReply, safetyNotice } from "../Worker/routing.ts";
 import { INPUT_ENTRY } from "@earendil-works/pi-roam/v1/harness";
 import { BACKGROUND_CONTEXT } from "@earendil-works/pi-roam/v1";
 import type { RunEnd, RunEndApi } from "@earendil-works/pi-roam/v1/worker";
@@ -458,6 +458,21 @@ test(
     );
   },
 );
+test("status explains safety blocks only for chat inputs and omits raw details", async () => {
+  const failure = {
+    reason: "model_error",
+    detail: "This request was blocked by our safety systems. PRIVATE_DETAIL",
+  };
+  const read = (kind: string) => (async () => ({
+    items: [{ kind: INPUT_ENTRY, data: { author: { kind, plugin: "test" } } }],
+  })) as unknown as Parameters<typeof safetyNotice>[1];
+  const notice = await safetyNotice(failure, read("plugin"), "test");
+  assert.match(notice, /安全检查.*\/new/);
+  assert.doesNotMatch(notice, /PRIVATE_DETAIL/);
+  assert.equal(await safetyNotice(failure, read("person"), "test"), "");
+  assert.equal(await safetyNotice({ ...failure, detail: "timeout" }, read("plugin"), "test"), "");
+});
+
 test("end hook checks all pages and rejects web, unknown, aborted, empty and tool-only runs", async () => {
   const end = {
     kind: "answered",

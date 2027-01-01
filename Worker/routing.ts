@@ -43,6 +43,21 @@ export async function onlyChat(
   }
   return false;
 }
+export async function safetyNotice(
+  failure: { reason: string; detail?: string } | undefined,
+  read: Parameters<typeof onlyChat>[0],
+  plugin: string,
+) {
+  if (
+    failure?.reason !== "model_error" ||
+    !failure.detail?.includes("This request was blocked by our safety systems") ||
+    !(await onlyChat(read, plugin))
+  )
+    return "";
+  // Never forward provider details or the failed input to the chat.
+  return "\n上一轮被模型安全检查拦截，未生成回复。请检查请求和上下文。换话题时可发 /new 开启新上下文，保留聊天记录。";
+}
+
 export async function finalReply(
   end: RunEnd,
   api: RunEndApi,

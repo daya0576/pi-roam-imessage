@@ -106,7 +106,7 @@ The `send_file` tool checks the inputs seen so far and stages a snapshot. `onRun
 | Command | Handler | Result |
 |---|---|---|
 | `/help` | Server | List supported commands. |
-| `/status` | Worker | Report activity and queue depth. |
+| `/status` | Worker | Report activity and queue depth. When idle, show a generic notice for a recognized model safety block on a chat-only run. Never replay the input or forward provider details. |
 | `/stop` | Worker | Stop the current run. |
 | `/new` | Worker | Stop the run and reset context in place. |
 | `/compact` | Worker | Request context compaction. |
