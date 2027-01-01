@@ -1,0 +1,225 @@
+import {
+  allow,
+  agentTool,
+  type SessionId,
+  bool,
+  constant,
+  contribute,
+  defineFacet,
+  deny,
+  obj,
+  str,
+  until,
+  type PiRoamPrincipal,
+} from "@earendil-works/pi-roam/v1";
+import {
+  conversationId,
+  conversationKey,
+} from "@earendil-works/pi-roam/v1/harness";
+import {
+  chord,
+  defineExtension,
+  GenerationTask,
+  hook,
+  InboxDoc,
+  LiveDoc,
+  WorkerRuntime,
+} from "@earendil-works/pi-roam/v1/worker";
+import {
+  answered,
+  switchedTools,
+  switchesTools,
+  defineTool,
+  HarnessPlugins,
+  SessionHarness,
+  SessionSettings,
+} from "@earendil-works/pi-roam/v1/worker/harness";
+import { stopConversation } from "@earendil-works/pi-roam/v1/worker/sessions";
+import type { MentionTypeName } from "@earendil-works/pi-roam/v1/mentions";
+import { Control, Relay, FileTools, switches } from "../own.ts";
+import { imessagePlugin as imessage } from "../plugin.ts";
+import { finalReply, onlyChat } from "./routing.ts";
+
+export default defineFacet((host, facet) => {
+  host.serve(
+    Control,
+    (_, _principal, _admitted, self) => {
+      const harness = self.registry(SessionHarness);
+      const settings = self.registry(SessionSettings);
+      return {
+        images: async ({ text, sender, requestId, images }, ctx) => {
+          const open = await until(harness, (v) => v !== undefined, ctx);
+          if (!open) throw Error("No harness");
+          const label = "iMessage images";
+          const said = text + "\n@" + label;
+          await open.submit(
+            undefined,
+            {
+              text: said,
+              whenBusy: "steer",
+              author: { kind: "plugin", plugin: imessage.name, name: sender },
+              requestId: `inputs:plugin:${imessage.name}:${requestId}`,
+              mentions: async () => ({
+                text: said,
+                mentions: [
+                  {
+                    mention: {
+                      type: imessage.id("image") as MentionTypeName,
+                      subject: null,
+                      label,
+                      at: text.length + 1,
+                      end: said.length,
+                      outcome: "expanded",
+                    },
+                    content: images.map((i) => ({
+                      ...i,
+                      type: "image" as const,
+                    })),
+                  },
+                ],
+              }),
+            },
+            ctx,
+          );
+          return null;
+        },
+        command: async ({ action }, ctx) => {
+          const open = await until(harness, (v) => v !== undefined, ctx);
+          if (!open) throw Error("No harness");
+          await open.ready(ctx);
+          const current = settings.value;
+          if (!current?.known) throw Error("Missing session");
+          const id = conversationId(current.main);
+          if (action === "status") {
+            const live = await open.durable.snapshot(LiveDoc, id, ctx);
+            const queue = await open.durable.snapshot(InboxDoc, id, ctx);
+            return {
+              text: `Pi Roam · ${live?.run ? "运行中" : "空闲"} · 排队 ${queue?.items.length ?? 0}`,
+            };
+          }
+          if (action !== "compact")
+            await stopConversation(open, current.main, ctx);
+          if (action === "stop") return { text: "已停止。" };
+          const conversation = await open.durable.conversation(id, ctx);
+          if (!conversation) throw Error("Missing conversation");
+          if (action === "compact") await conversation.compact(undefined, ctx);
+          else await conversation.reset(undefined, ctx);
+          return {
+            text:
+              action === "compact" ? "已请求压缩上下文。" : "已开启新上下文。",
+          };
+        },
+      };
+    },
+    {
+      admit: (_, p: PiRoamPrincipal) =>
+        constant(p.kind === "server" ? allow({}) : deny("Server only")),
+    },
+  );
+
+  const staged = new Set<string>();
+  let mainSession: (
+    key: ReturnType<typeof conversationKey>,
+  ) => SessionId | undefined = () => undefined;
+  const sendFile = defineTool({
+    name: agentTool(FileTools.name, "send_file"),
+    description:
+      "Prepare one file by basename from workspace/outgoing/<session ID>/ for the bound Messages chat. Only an authorized nonempty final reply sends it. Never claim delivery in advance.",
+    scope: "main",
+    parameters: obj({ name: str({ min: 1, max: 255 }) }),
+    structuredOutputSchema: obj({ ok: bool(), detail: str() }),
+    execute: async ({ name }, api, context) => {
+      const session = mainSession(conversationKey(api.conversationId));
+      const live = await api.snapshot(LiveDoc, api.conversationId, context);
+      const first = live?.run?.first;
+      if (
+        !session ||
+        first === undefined ||
+        !(await api.commit(
+          (tx) =>
+            onlyChat(
+              (cursor) =>
+                tx.scanEntries(
+                  {
+                    conversationId: api.conversationId,
+                    minEntryId: first,
+                    order: "ascending",
+                  },
+                  100,
+                  cursor,
+                ),
+              imessage.name,
+            ),
+          context,
+        ))
+      )
+        return answered({
+          ok: false,
+          detail: "Only Messages input is eligible",
+        });
+      staged.add(String(first));
+      return answered(
+        await chord(
+          async (ctx) =>
+            (await ctx.get(Relay, { session })).stage(
+              { name, run: String(first) },
+              ctx,
+            ),
+          context,
+        ),
+      );
+    },
+  });
+  switchedTools(facet, FileTools, [sendFile]);
+  switchesTools(facet, FileTools, {
+    names: switches,
+    description: "Prepare authorized iMessage attachments.",
+    seed: "iMessage attachments",
+    scope: "main",
+  });
+  contribute(host, imessage.id("routing"), (self) => {
+    const session = self.registry(WorkerRuntime).value.session;
+    const settings = self.registry(SessionSettings);
+    mainSession = (key) => {
+      const current = settings.value;
+      return current?.known && !current.ended && current.main === key
+        ? session
+        : undefined;
+    };
+    self.contribute(HarnessPlugins, [
+      defineExtension({
+        name: imessage.id("reply"),
+        hooks: [
+          hook(GenerationTask, {
+            onRunEnd: async (end, api, context) => {
+              if (
+                !mainSession(conversationKey(api.conversationId)) ||
+                end.first === undefined
+              )
+                return;
+              const run = String(end.first);
+              const text = await finalReply(end, api, context, imessage.name);
+              if (text && end.kind === "answered") {
+                await chord(
+                  async (ctx) =>
+                    (await ctx.get(Relay, { session })).ended(
+                      { entry: String(end.answer), text, run },
+                      ctx,
+                    ),
+                  context,
+                );
+              } else if (staged.has(run)) {
+                await chord(
+                  async (ctx) =>
+                    (await ctx.get(Relay, { session })).discard({ run }, ctx),
+                  context,
+                );
+              }
+              staged.delete(run);
+            },
+          }),
+        ],
+      }),
+    ]);
+  });
+});

@@ -1,0 +1,8 @@
+{
+  "$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+  "name": "daya0576.imessage",
+  "title": "iMessage",
+  "description": "Route authorized iMessage chats to separate private Pi Roam sessions on macOS.",
+  "version": "0.1.0",
+  "icon": "forum"
+}
