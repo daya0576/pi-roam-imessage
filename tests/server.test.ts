@@ -202,7 +202,7 @@ test(
     assert.ok(groupStatus);
     assert.match(
       groupStatus,
-      /^💬 0 msgs - ↑0 ↓0 0\.0%\/128k\n🤖 .+faux-1 • 💭 off$/,
+      /^0 msgs · ~0\.0% \/ 128k\n.+faux-1 · off$/,
     );
 
     // Confirm both sessions were persisted in the single SQLite chats table.
@@ -265,6 +265,18 @@ test(
       );
       assert.equal(readOutbox().length, 5);
       assert.equal(db.prepare("SELECT COUNT(*) n FROM drafts").get()?.n, 0);
+
+      f.add("/new");
+      await eventually(
+        () => readOutbox().length === 6,
+        "expected /new status reply",
+      );
+      const resetReply = readOutbox().at(-1);
+      assert.equal(resetReply?.chat, "iMessage;-;fixture");
+      assert.match(
+        resetReply?.text ?? "",
+        /^0 msgs · ~\d+\.\d+% \/ 128k\n.+faux-1 · off$/,
+      );
     } finally {
       db.close();
     }

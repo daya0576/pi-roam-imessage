@@ -20,10 +20,11 @@ import {
   chord,
   defineExtension,
   GenerationTask,
+  getCurrentSystemMessage,
   hook,
-  InboxDoc,
   LiveDoc,
   WorkerRuntime,
+  type Message,
 } from "@earendil-works/pi-roam/v1/worker";
 import {
   answered,
@@ -93,11 +94,12 @@ export default defineFacet((host, facet) => {
           const current = settings.value;
           if (!current?.known) throw Error("Missing session");
           const id = conversationId(current.main);
-          if (action === "status") {
+          const buildStatus = async (includeSafetyNotice: boolean) => {
             const conversation = await open.durable.conversation(id, ctx);
-            const [live, queue, view, agent] = await Promise.all([
-              open.durable.snapshot(LiveDoc, id, ctx),
-              open.durable.snapshot(InboxDoc, id, ctx),
+            const [live, view, agent] = await Promise.all([
+              includeSafetyNotice
+                ? open.durable.snapshot(LiveDoc, id, ctx)
+                : undefined,
               conversation?.context(ctx),
               conversation?.agent(ctx),
             ]);
@@ -129,43 +131,67 @@ export default defineFacet((host, facet) => {
               ? providerName
                 ? `${providerName}/${modelId}`
                 : modelId
-              : "default";
+              : "unset";
+            let fallbackSystem: Message | undefined;
+            if (
+              view &&
+              !getCurrentSystemMessage(view.messages) &&
+              view.head &&
+              conversation
+            ) {
+              const head = view.head.id;
+              const before = (
+                await conversation.entries({ maxEntryId: head }, 2, undefined, ctx)
+              ).items.find((entry) => entry.id !== head);
+              if (before) {
+                fallbackSystem = getCurrentSystemMessage(
+                  (await conversation.context(ctx, { at: before.id })).messages,
+                );
+              }
+            }
             const status = formatStatus({
-              ...summarizeContext(view),
+              ...summarizeContext(view, fallbackSystem),
               contextWindow,
               modelLabel,
               thinkingLevel,
-              running: Boolean(live?.run),
-              queued: queue?.items.length ?? 0,
             });
+            if (!includeSafetyNotice) return status;
             const first = live?.runFailure?.first;
-            if (live?.run || first === undefined) return { text: status };
+            if (live?.run || first === undefined) return status;
             const notice = await safetyNotice(
               live?.runFailure,
               async (cursor) =>
                 open.durable.commit(
-                  (tx) => tx.scanEntries(
-                    { conversationId: id, minEntryId: first, order: "ascending" },
-                    100,
-                    cursor,
-                  ),
+                  (tx) =>
+                    tx.scanEntries(
+                      {
+                        conversationId: id,
+                        minEntryId: first,
+                        order: "ascending",
+                      },
+                      100,
+                      cursor,
+                    ),
                   ctx,
                 ),
               imessage.name,
             );
-            return { text: status + notice };
+            return status + notice;
+          };
+          if (action === "status") {
+            return { text: await buildStatus(true) };
           }
           if (action !== "compact")
             await stopConversation(open, current.main, ctx);
           if (action === "stop") return { text: "已停止。" };
           const conversation = await open.durable.conversation(id, ctx);
           if (!conversation) throw Error("Missing conversation");
-          if (action === "compact") await conversation.compact(undefined, ctx);
-          else await conversation.reset(undefined, ctx);
-          return {
-            text:
-              action === "compact" ? "已请求压缩上下文。" : "已开启新上下文。",
-          };
+          if (action === "compact") {
+            await conversation.compact(undefined, ctx);
+            return { text: "已请求压缩上下文。" };
+          }
+          await conversation.reset(undefined, ctx);
+          return { text: await buildStatus(false) };
         },
       };
     },

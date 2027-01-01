@@ -4,7 +4,7 @@ import { prepareAttachments } from "../Server/imessage/attachments.ts";
 import { finalReply, safetyNotice } from "../Worker/routing.ts";
 import {
   formatStatus,
-  formatTokenCount,
+  formatWindow,
   summarizeContext,
 } from "../Worker/status.ts";
 import { INPUT_ENTRY } from "@earendil-works/pi-roam/v1/harness";
@@ -483,58 +483,51 @@ test("status explains safety blocks only for chat inputs and omits raw details",
   assert.equal(await safetyNotice({ ...failure, detail: "timeout" }, read("plugin"), "test"), "");
 });
 
-test("status formatting matches legacy stats, handles compaction and active state", () => {
-  assert.equal(formatTokenCount(0), "0");
-  assert.equal(formatTokenCount(505), "505");
-  assert.equal(formatTokenCount(7200), "7.2k");
-  assert.equal(formatTokenCount(128000), "128k");
-  assert.equal(formatTokenCount(1_250_000), "1.3M");
+test("status formatting uses plain two-line stats, estimates after reset/compaction, and omits emojis", () => {
+  assert.equal(formatWindow(500), "500");
+  assert.equal(formatWindow(128000), "128k");
+  assert.equal(formatWindow(500000), "500k");
 
   assert.equal(
     formatStatus({
       userMessages: 3,
-      inputTokens: 7200,
-      outputTokens: 505,
       contextTokens: 1408,
+      estimated: false,
       contextWindow: 128000,
       modelLabel: "github-copilot/gpt-5-mini",
       thinkingLevel: "minimal",
     }),
-    "💬 3 msgs - ↑7.2k ↓505 1.1%/128k\n🤖 github-copilot/gpt-5-mini • 💭 minimal",
-  );
-  assert.equal(
-    formatStatus({
-      userMessages: 1,
-      inputTokens: 0,
-      outputTokens: 0,
-      contextTokens: null,
-      contextWindow: 128000,
-      modelLabel: "magpie/claude",
-      thinkingLevel: "high",
-      running: true,
-      queued: 2,
-    }),
-    "💬 1 msgs - ↑0 ↓0 ?%/128k\n🤖 magpie/claude • 💭 high • 运行中 · 排队 2",
+    "3 msgs · 1.1% / 128k\ngithub-copilot/gpt-5-mini · minimal",
   );
   assert.equal(
     formatStatus({
       userMessages: 0,
-      inputTokens: 0,
-      outputTokens: 0,
       contextTokens: 0,
+      estimated: true,
+      contextWindow: 128000,
+      modelLabel: "faux/faux-1",
+      thinkingLevel: "high",
     }),
-    "💬 0 msgs - ↑0 ↓0\n🤖 default • 💭 off",
+    "0 msgs · ~0.0% / 128k\nfaux/faux-1 · high",
+  );
+  assert.equal(
+    formatStatus({
+      userMessages: 0,
+      contextTokens: 0,
+      estimated: true,
+    }),
+    "0 msgs\nunset · off",
   );
 
   assert.deepEqual(summarizeContext(undefined), {
     userMessages: 0,
-    inputTokens: 0,
-    outputTokens: 0,
     contextTokens: 0,
+    estimated: true,
   });
 
   const assistantMsg = {
     role: "assistant" as const,
+    stopReason: "stop" as const,
     content: [{ type: "text" as const, text: "done" }],
     usage: {
       input: 1200,
@@ -557,23 +550,36 @@ test("status formatting matches legacy stats, handles compaction and active stat
   } as unknown as ContextView;
   assert.deepEqual(summarizeContext(activeView), {
     userMessages: 1,
-    inputTokens: 1200,
-    outputTokens: 300,
-    contextTokens: 2000,
+    contextTokens: 2300,
+    estimated: false,
   });
+
+  const resetView = {
+    head: { id: 5, kind: "pi.reset" },
+    entries: [{ id: 5, kind: "pi.reset" }],
+    contributions: [[]],
+    messages: [],
+  } as unknown as ContextView;
+  const fallbackSystem = {
+    role: "system" as const,
+    content: "System prompt text for reset estimate",
+    timestamp: 1,
+  };
+  const resetSummary = summarizeContext(resetView, fallbackSystem);
+  assert.equal(resetSummary.userMessages, 0);
+  assert.equal(resetSummary.estimated, true);
+  assert.ok(resetSummary.contextTokens > 0);
 
   const compactedView = {
     head: { id: 10, kind: CompactionEntry.kind },
     entries: [{ id: 10, kind: CompactionEntry.kind }],
-    contributions: [[{ role: "user", content: "summary" }]],
-    messages: [{ role: "user", content: "summary" }],
+    contributions: [[{ role: "user", content: "summary text" }]],
+    messages: [{ role: "user", content: "summary text" }],
   } as unknown as ContextView;
-  assert.deepEqual(summarizeContext(compactedView), {
-    userMessages: 0,
-    inputTokens: 0,
-    outputTokens: 0,
-    contextTokens: null,
-  });
+  const compactedSummary = summarizeContext(compactedView);
+  assert.equal(compactedSummary.userMessages, 0);
+  assert.equal(compactedSummary.estimated, true);
+  assert.ok(compactedSummary.contextTokens > 0);
 });
 
 test("end hook checks all pages and rejects web, unknown, aborted, empty and tool-only runs", async () => {

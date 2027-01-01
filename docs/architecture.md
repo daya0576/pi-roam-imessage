@@ -109,9 +109,9 @@ The `send_file` tool checks the inputs seen so far and stages a snapshot. `onRun
 | Command | Handler | Result |
 |---|---|---|
 | `/help` | Server | List supported commands. |
-| `/status` | Worker | Report message count, token usage, context usage, model and thinking level (plus active/queue state when busy or queued). When idle, show a generic notice for a recognized model safety block on a chat-only run. Never replay the input or forward provider details. |
+| `/status` | Worker | Report message count, context usage, model and thinking level. When idle, show a generic notice for a recognized model safety block on a chat-only run. Never replay the input or forward provider details. |
 | `/stop` | Worker | Stop the current run. |
-| `/new` | Worker | Stop the run and reset context in place. |
+| `/new` | Worker | Stop the run, reset context in place, and reply with the updated `/status` summary. |
 | `/compact` | Worker | Request context compaction. |
 
 `/help` works without creating a session. The server dispatches commands directly and queues their results in the same outbox. The `/compact` acknowledgement confirms submission of the request.
