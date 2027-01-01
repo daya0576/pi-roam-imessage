@@ -2,9 +2,19 @@ import { execFileSync } from "node:child_process";
 import { readFileSync, readdirSync } from "node:fs";
 import { prepareAttachments } from "../Server/imessage/attachments.ts";
 import { finalReply, safetyNotice } from "../Worker/routing.ts";
+import {
+  formatStatus,
+  formatTokenCount,
+  summarizeContext,
+} from "../Worker/status.ts";
 import { INPUT_ENTRY } from "@earendil-works/pi-roam/v1/harness";
 import { BACKGROUND_CONTEXT } from "@earendil-works/pi-roam/v1";
-import type { RunEnd, RunEndApi } from "@earendil-works/pi-roam/v1/worker";
+import {
+  CompactionEntry,
+  type ContextView,
+  type RunEnd,
+  type RunEndApi,
+} from "@earendil-works/pi-roam/v1/worker";
 import { png } from "./fixture.ts";
 
 import assert from "node:assert/strict";
@@ -471,6 +481,99 @@ test("status explains safety blocks only for chat inputs and omits raw details",
   assert.doesNotMatch(notice, /PRIVATE_DETAIL/);
   assert.equal(await safetyNotice(failure, read("person"), "test"), "");
   assert.equal(await safetyNotice({ ...failure, detail: "timeout" }, read("plugin"), "test"), "");
+});
+
+test("status formatting matches legacy stats, handles compaction and active state", () => {
+  assert.equal(formatTokenCount(0), "0");
+  assert.equal(formatTokenCount(505), "505");
+  assert.equal(formatTokenCount(7200), "7.2k");
+  assert.equal(formatTokenCount(128000), "128k");
+  assert.equal(formatTokenCount(1_250_000), "1.3M");
+
+  assert.equal(
+    formatStatus({
+      userMessages: 3,
+      inputTokens: 7200,
+      outputTokens: 505,
+      contextTokens: 1408,
+      contextWindow: 128000,
+      modelLabel: "github-copilot/gpt-5-mini",
+      thinkingLevel: "minimal",
+    }),
+    "💬 3 msgs - ↑7.2k ↓505 1.1%/128k\n🤖 github-copilot/gpt-5-mini • 💭 minimal",
+  );
+  assert.equal(
+    formatStatus({
+      userMessages: 1,
+      inputTokens: 0,
+      outputTokens: 0,
+      contextTokens: null,
+      contextWindow: 128000,
+      modelLabel: "magpie/claude",
+      thinkingLevel: "high",
+      running: true,
+      queued: 2,
+    }),
+    "💬 1 msgs - ↑0 ↓0 ?%/128k\n🤖 magpie/claude • 💭 high • 运行中 · 排队 2",
+  );
+  assert.equal(
+    formatStatus({
+      userMessages: 0,
+      inputTokens: 0,
+      outputTokens: 0,
+      contextTokens: 0,
+    }),
+    "💬 0 msgs - ↑0 ↓0\n🤖 default • 💭 off",
+  );
+
+  assert.deepEqual(summarizeContext(undefined), {
+    userMessages: 0,
+    inputTokens: 0,
+    outputTokens: 0,
+    contextTokens: 0,
+  });
+
+  const assistantMsg = {
+    role: "assistant" as const,
+    content: [{ type: "text" as const, text: "done" }],
+    usage: {
+      input: 1200,
+      output: 300,
+      cacheRead: 800,
+      cacheWrite: 0,
+      totalTokens: 2300,
+      cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 },
+    },
+  };
+  const userMsg = { role: "user" as const, content: "hello" };
+  const activeView = {
+    head: undefined,
+    entries: [
+      { id: 1, kind: INPUT_ENTRY },
+      { id: 2, kind: "pi.assistant" },
+    ],
+    contributions: [[userMsg], [assistantMsg]],
+    messages: [userMsg, assistantMsg],
+  } as unknown as ContextView;
+  assert.deepEqual(summarizeContext(activeView), {
+    userMessages: 1,
+    inputTokens: 1200,
+    outputTokens: 300,
+    contextTokens: 2000,
+  });
+
+  const compactedView = {
+    head: { id: 10, kind: CompactionEntry.kind },
+    entries: [{ id: 10, kind: CompactionEntry.kind }],
+    contributions: [[{ role: "user", content: "summary" }]],
+    messages: [{ role: "user", content: "summary" }],
+  } as unknown as ContextView;
+  assert.deepEqual(summarizeContext(compactedView), {
+    userMessages: 0,
+    inputTokens: 0,
+    outputTokens: 0,
+    contextTokens: null,
+  });
 });
 
 test("end hook checks all pages and rejects web, unknown, aborted, empty and tool-only runs", async () => {

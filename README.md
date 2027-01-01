@@ -21,7 +21,7 @@ Continue the same conversation in Messages or Pi Roam. Pi Roam replies in Messag
 | Command | What it does |
 |---|---|
 | `/help` | List available commands. |
-| `/status` | Show whether the agent is busy and how many messages are queued. |
+| `/status` | Show message count, token usage, context usage, and model. |
 | `/stop` | Stop the current run. |
 | `/new` | Reset the context and keep the chat history. |
 | `/compact` | Request a summary of earlier context to free up space. |

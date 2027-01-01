@@ -198,8 +198,11 @@ test(
       results.find((r) => r.chat === "iMessage;-;fixture")?.text,
       "BRIDGE_OK",
     );
-    assert.ok(
-      results.find((r) => r.chat === group)?.text.startsWith("Pi Roam ·"),
+    const groupStatus = results.find((r) => r.chat === group)?.text;
+    assert.ok(groupStatus);
+    assert.match(
+      groupStatus,
+      /^💬 0 msgs - ↑0 ↓0 0\.0%\/128k\n🤖 .+faux-1 • 💭 off$/,
     );
 
     // Confirm both sessions were persisted in the single SQLite chats table.

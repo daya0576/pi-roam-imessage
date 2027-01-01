@@ -118,7 +118,7 @@ SQL
 |---|---|
 | On a fresh start, a cursor exists and no startup errors recur | The listener initialized. An old database alone proves nothing about the running process. |
 | Incoming `/help` gets one reply | The server and outbound route work. This command bypasses the worker and creates no session. |
-| Incoming `/status` returns activity and queue depth | The worker is reachable. Verify the private session's parent and location. |
+| Incoming `/status` returns session stats and model info | The worker is reachable. Verify the private session's parent and location. |
 | A new ordinary message gets one answer in the original chat | Model, binding and relay work together. A second input should reuse the same session. |
 | A Pi Roam-only turn stays local | No new outbound reply for that turn. Later chat replies can still use shared context. |
 | Files or rich text requested | Verify separately. Attachment checks timed out on both the original and temporary builds during a previous migration. Keep untested features marked unverified. |

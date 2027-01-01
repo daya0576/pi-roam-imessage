@@ -51,7 +51,8 @@ pi-roam-imessage
 │       └── self-echo.ts   自聊回声过滤
 ├── Worker
 │   ├── worker.ts          处理会话命令、图片输入、send_file 和 onRunEnd
-│   └── routing.ts         检查输入来源，筛选最终回复
+│   ├── routing.ts         检查输入来源，筛选最终回复
+│   └── status.ts          汇总活动上下文与模型信息，格式化 /status 回复
 ├── server.ts              Pi Roam Server 入口，转发至 Server/server.ts
 ├── worker.ts              Pi Roam Worker 入口，转发至 Worker/worker.ts
 ├── plugin.ts              插件标识
@@ -108,7 +109,7 @@ Server 将收到的附件原件保存在配置目录下的 `workspace/uploads/<s
 | 命令 | 执行位置 | 结果 |
 |---|---|---|
 | `/help` | Server | 返回命令列表。 |
-| `/status` | Worker | 返回运行状态和排队数量。空闲时，若上一轮仅有本聊天输入且识别到模型安全拦截，显示简短提示。不会重发输入或转发服务商错误详情。 |
+| `/status` | Worker | 返回消息数、token 用量、上下文占用、模型与思考等级（运行中或有排队时附带状态）。空闲时，若上一轮仅有本聊天输入且识别到模型安全拦截，显示简短提示。不会重发输入或转发服务商错误详情。 |
 | `/stop` | Worker | 停止当前任务。 |
 | `/new` | Worker | 停止任务并原地重置上下文。 |
 | `/compact` | Worker | 请求压缩上下文。 |

@@ -34,11 +34,13 @@ import {
   SessionHarness,
   SessionSettings,
 } from "@earendil-works/pi-roam/v1/worker/harness";
+import { SessionModels } from "@earendil-works/pi-roam/v1/providers";
 import { stopConversation } from "@earendil-works/pi-roam/v1/worker/sessions";
 import type { MentionTypeName } from "@earendil-works/pi-roam/v1/mentions";
 import { Control, Relay, FileTools, switches } from "../own.ts";
 import { imessagePlugin as imessage } from "../plugin.ts";
 import { finalReply, onlyChat, safetyNotice } from "./routing.ts";
+import { formatStatus, summarizeContext } from "./status.ts";
 
 export default defineFacet((host, facet) => {
   host.serve(
@@ -46,6 +48,7 @@ export default defineFacet((host, facet) => {
     (_, _principal, _admitted, self) => {
       const harness = self.registry(SessionHarness);
       const settings = self.registry(SessionSettings);
+      const session = self.registry(WorkerRuntime).value.session;
       return {
         images: async ({ text, sender, requestId, images }, ctx) => {
           const open = await until(harness, (v) => v !== undefined, ctx);
@@ -91,9 +94,50 @@ export default defineFacet((host, facet) => {
           if (!current?.known) throw Error("Missing session");
           const id = conversationId(current.main);
           if (action === "status") {
-            const live = await open.durable.snapshot(LiveDoc, id, ctx);
-            const queue = await open.durable.snapshot(InboxDoc, id, ctx);
-            const status = `Pi Roam · ${live?.run ? "运行中" : "空闲"} · 排队 ${queue?.items.length ?? 0}`;
+            const conversation = await open.durable.conversation(id, ctx);
+            const [live, queue, view, agent] = await Promise.all([
+              open.durable.snapshot(LiveDoc, id, ctx),
+              open.durable.snapshot(InboxDoc, id, ctx),
+              conversation?.context(ctx),
+              conversation?.agent(ctx),
+            ]);
+            const choice =
+              current.conversations.get(current.main)?.model ?? current.model;
+            const providerId = agent?.model?.provider ?? choice?.provider;
+            const modelId = agent?.model?.modelId ?? choice?.model;
+            const thinkingLevel =
+              agent?.thinkingLevel ?? choice?.thinking ?? "off";
+            let providerName: string | undefined;
+            let contextWindow: number | undefined;
+            if (providerId && modelId) {
+              try {
+                const models = await ctx.get(SessionModels, {
+                  workspace: session,
+                  agents: "own",
+                });
+                const rows = (await models.list?.({}, ctx)) ?? [];
+                const row = rows.find((r) => r.provider === providerId);
+                providerName = row?.name || row?.providerName;
+                contextWindow = row?.models.find(
+                  (m) => m.model === modelId,
+                )?.contextWindow;
+              } catch {
+                // Keep status available even if model catalog lookup fails transiently.
+              }
+            }
+            const modelLabel = modelId
+              ? providerName
+                ? `${providerName}/${modelId}`
+                : modelId
+              : "default";
+            const status = formatStatus({
+              ...summarizeContext(view),
+              contextWindow,
+              modelLabel,
+              thinkingLevel,
+              running: Boolean(live?.run),
+              queued: queue?.items.length ?? 0,
+            });
             const first = live?.runFailure?.first;
             if (live?.run || first === undefined) return { text: status };
             const notice = await safetyNotice(
