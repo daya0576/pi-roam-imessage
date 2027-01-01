@@ -1,8 +1,25 @@
 {
-  "name": "pi-roam-imessage",
+  "name": "@kingcrab/pi-roam-imessage",
   "version": "0.1.0",
-  "private": true,
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/daya0576/pi-roam-imessage.git"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "files": [
+    "plugin.json",
+    "tsconfig.json",
+    "*.ts",
+    "Server/",
+    "Worker/",
+    "README.zh-CN.md",
+    "CHANGELOG.md",
+    "docs/"
+  ],
   "type": "module",
+  "exports": {},
   "description": "Route authorized iMessage chats to separate private Pi Roam sessions on macOS.",
   "keywords": [
     "pi-roam-plugin"
@@ -22,5 +39,5 @@
     "test": "node --import @earendil-works/pi-roam/v1/testing/register --test tests/*.test.ts",
     "check": "tsc -p . && pi-roam plugin check ."
   },
-  "license": "UNLICENSED"
+  "license": "MIT"
 }

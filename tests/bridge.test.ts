@@ -378,76 +378,6 @@ test("A is stalled across polls, B advances beyond a page, A resumes once in ord
   assert.equal(b.db.prepare("SELECT count(*) n FROM inbox").get()?.n, 0);
   await b.close();
 });
-test("an imported shared database gains file support without reopening legacy stores", async (t) => {
-  const { dir, config } = setup(t);
-  const db = new DatabaseSync(join(dir, "fixture.sqlite"));
-  db.exec(`CREATE TABLE meta(key TEXT PRIMARY KEY,value TEXT);
-    INSERT INTO meta VALUES('imported','1');
-    CREATE TABLE outbox(id TEXT PRIMARY KEY,chat TEXT,text TEXT,status TEXT,baseline INTEGER);
-    INSERT INTO outbox VALUES('old','fixture','hello','sent',0)`);
-  db.close();
-  // A second import would fail on this obsolete, empty bindings database.
-  new DatabaseSync(join(dir, "fixture-bindings.sqlite")).close();
-  const bridge = new Bridge(config, dir);
-  try {
-    const row = bridge.db.prepare(
-      "SELECT text,filename,expected FROM outbox WHERE id='old'",
-    ).get();
-    assert.equal(row?.text, "hello");
-    assert.equal(row?.filename, null);
-    assert.equal(row?.expected, null);
-  } finally {
-    await bridge.close();
-  }
-});
-
-test("single-chat upgrade takes higher legacy cursor once and does not replay old commands", async (t) => {
-  const { dir, f } = setup(t);
-  const session = crypto.randomUUID();
-  const c: Binding = {
-    mode: "fixture",
-    chat,
-    session,
-    richText: defaultRichText,
-    start: 0,
-  };
-  f.add("/new");
-  f.add("old");
-  f.add("fresh");
-  const db = new DatabaseSync(join(dir, `fixture-${session}.sqlite`));
-  db.exec(
-    `CREATE TABLE receiver(chat TEXT,cursor INTEGER);INSERT INTO receiver VALUES('${chat}',2);CREATE TABLE outbox(id TEXT PRIMARY KEY,text TEXT,status TEXT,baseline INTEGER);INSERT INTO outbox VALUES('answer:1','done','simulated',0)`,
-  );
-  db.close();
-  const shared = new DatabaseSync(join(dir, "fixture.sqlite"));
-  shared.exec(
-    `CREATE TABLE meta(key TEXT PRIMARY KEY,value TEXT); INSERT INTO meta VALUES('cursor','1');CREATE TABLE outbox(id TEXT PRIMARY KEY,chat TEXT,text TEXT,status TEXT,baseline INTEGER)`,
-  );
-  shared.close();
-  const b = new Bridge(c, dir);
-  assert.equal(b.cursor(), 2);
-  const sent: string[] = [];
-  await b.receive(
-    {
-      ensureSession: async () => session,
-      send: async (_, text) => {
-        sent.push(text);
-      },
-      command: async () => {
-        sent.push("replayed");
-        return "";
-      },
-    },
-    () => true,
-  );
-  assert.deepEqual(sent, ["fresh"]);
-  b.relay(session, "1", "duplicate");
-  assert.equal(b.db.prepare("SELECT count(*) n FROM outbox").get()?.n, 1);
-  await b.close();
-  const again = new Bridge(c, dir);
-  assert.equal(again.cursor(), 3);
-  await again.close();
-});
 test("restart reconciles rendered text and files by recipient, baseline, exact name and send status", async (t) => {
   const { dir, f, config } = setup(t);
   const b = new Bridge(config, dir);
@@ -588,44 +518,6 @@ test(
     assert.equal(await pasteRichText(input, {}), "preview");
   },
 );
-test("multi-chat upgrade catches up a lagging receiver and skips rows admitted ahead of discovery", async (t) => {
-  const { dir, config, f } = setup(t);
-  f.add("already");
-  f.add("missed");
-  f.add("already group", 2);
-  f.add("fresh");
-  const store = new DatabaseSync(join(dir, "fixture-bindings.sqlite"));
-  store.exec(
-    `CREATE TABLE discovery(project TEXT,cursor INTEGER);CREATE TABLE bindings(chat TEXT,session TEXT);`,
-  );
-  store.prepare("INSERT INTO discovery VALUES(?,2)").run(config.project);
-  for (const c of [chat, group]) {
-    const session = crypto.randomUUID();
-    store.prepare("INSERT INTO bindings VALUES(?,?)").run(c, session);
-    const old = new DatabaseSync(join(dir, `fixture-${session}.sqlite`));
-    old.exec(
-      `CREATE TABLE receiver(chat TEXT,cursor INTEGER);CREATE TABLE outbox(id TEXT PRIMARY KEY,text TEXT,status TEXT,baseline INTEGER)`,
-    );
-    old.prepare("INSERT INTO receiver VALUES(?,?)").run(c, c === chat ? 1 : 3);
-    old.close();
-  }
-  store.close();
-  const b = new Bridge(config, dir);
-  const sent: string[] = [];
-  await b.receive(
-    {
-      ensureSession: async (c) => b.bindings.sessionForChat(c)!,
-      command: async () => "",
-      send: async (_, text) => {
-        sent.push(text);
-      },
-    },
-    () => true,
-  );
-  assert.deepEqual(sent, ["missed", "fresh"]);
-  await b.close();
-});
-
 test("queued attachment is an immutable snapshot, survives restart and is released once", async (t) => {
   const { dir, config } = setup(t);
   const s = "session";

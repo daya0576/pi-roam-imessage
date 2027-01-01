@@ -42,7 +42,6 @@ pi-roam-imessage
 │   ├── config.ts          Read chatAllowlist and richText settings
 │   ├── bindings.ts        Persist 1-to-1 chat ↔ session mappings
 │   ├── bridge.ts          Checkpoint incoming IDs and submit each chat in order
-│   ├── migration.ts       Import legacy databases and update the outbox schema at startup
 │   ├── outbox.ts          Queue and reconcile text and files per chat
 │   └── imessage/
 │       ├── database.ts    Read chat.db (text, sender, quotes, attachments) and verify sends
@@ -197,7 +196,7 @@ pending → sending → sent
 | Queued reply | Deduplicate by session and answer entry. Resume `pending` deliveries after restart. |
 | Interrupted or timed-out send | Check newer outgoing rows in the same chat for matching text. Record `sent` only for `is_sent=1` and `error=0`. Review `uncertain` manually. |
 
-The first upgrade imports legacy bindings, receiver positions and outbox rows from the old databases, leaving the sources intact. A failed submission stays in its chat’s inbox for a later poll. Admission retries reuse the original request ID. A deleted Messages row cannot be recovered from the ID alone.
+A failed submission stays in its chat’s inbox for a later poll. Admission retries reuse the original request ID. A deleted Messages row cannot be recovered from the ID alone.
 
 Recovery checks the rendered text or the unique attachment filename in newer outgoing rows of the target chat. Files also require `transfer_state=5`. Fixture delivery ends at `simulated`.
 

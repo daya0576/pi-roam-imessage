@@ -8,11 +8,9 @@ import {
   messageFile,
   Messages,
   type Attachment,
-  type IncomingRow,
 } from "./imessage/database.ts";
 import { prepareAttachments, type Image } from "./imessage/attachments.ts";
 import { chatTitle } from "./imessage/sender.ts";
-import { migrateLegacy } from "./migration.ts";
 import { Outbox } from "./outbox.ts";
 
 export type Action = "stop" | "new" | "compact" | "status";
@@ -84,7 +82,6 @@ export class Bridge {
         if (!this.messages.hasChat(config.chat)) throw Error("Unknown chat");
         this.bindings.ensureBound(config.chat, config.session);
       }
-      migrateLegacy(this, head, (row) => this.queue(row));
       put.run("cursor", String("start" in config ? config.start : head));
       if (!Number.isSafeInteger(this.cursor()) || this.cursor() > head)
         throw Error("Invalid Messages cursor");
@@ -107,15 +104,6 @@ export class Bridge {
       .prepare("INSERT OR REPLACE INTO meta VALUES('cursor',?)")
       .run(String(id));
   }
-  private queue(row: Pick<IncomingRow, "chat" | "id" | "guid">) {
-    if (
-      allowed(this.config, row.chat) &&
-      row.id > Number(this.meta("floor:" + row.chat) ?? 0)
-    )
-      this.db
-        .prepare("INSERT OR IGNORE INTO inbox VALUES(?,?,?)")
-        .run(row.id, row.chat, row.guid);
-  }
   // One atomic checkpoint for discovery. Each chat acknowledges its own rows independently.
   poll(api: Dispatch, active: () => boolean) {
     if (this.closed || !active()) return;
@@ -123,7 +111,13 @@ export class Bridge {
     if (rows.length) {
       this.db.exec("BEGIN IMMEDIATE");
       try {
-        for (const row of rows) this.queue(row);
+        const enqueue = this.db.prepare(
+          "INSERT OR IGNORE INTO inbox VALUES(?,?,?)",
+        );
+        for (const row of rows) {
+          if (allowed(this.config, row.chat))
+            enqueue.run(row.id, row.chat, row.guid);
+        }
         this.setCursor(rows.at(-1)!.id);
         this.db.exec("COMMIT");
       } catch (e) {

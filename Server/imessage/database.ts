@@ -138,13 +138,6 @@ export class Messages {
       )
       .all(after) as Pick<IncomingRow, "chat" | "id" | "guid">[];
   }
-  between(chat: string, after: number, through: number) {
-    return this.db
-      .prepare(
-        `SELECT m.rowid AS id,m.guid,c.guid AS chat FROM message m JOIN chat_message_join j ON j.message_id=m.rowid JOIN chat c ON c.rowid=j.chat_id WHERE c.guid=? AND m.rowid>? AND m.rowid<=? AND m.is_from_me=0 AND coalesce(m.associated_message_type,0)=0 AND m.item_type=0`,
-      )
-      .all(chat, after, through) as Pick<IncomingRow, "chat" | "id" | "guid">[];
-  }
   message(id: number, chat: string): IncomingRow | undefined {
     const selectChat = this.hasChatMeta
       ? "c.display_name AS displayName, c.chat_identifier AS identifier"
