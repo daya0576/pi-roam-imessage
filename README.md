@@ -1,6 +1,6 @@
 # iMessage
 
-`daya0576.imessage` connects iMessage to Pi Roam on your Mac.
+A minimal Pi Roam plugin for iMessage and SMS on macOS.
 
 ## Features
 

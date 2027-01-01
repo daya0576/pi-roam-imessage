@@ -1,6 +1,6 @@
 # iMessage
 
-`daya0576.imessage` 在 Mac 上连接 iMessage 和 Pi Roam。
+一款极简的 Pi Roam 插件，支持在 macOS 上收发 iMessage 和短信。
 
 ## 功能特点
 
