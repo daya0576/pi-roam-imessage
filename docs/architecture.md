@@ -4,7 +4,7 @@
 
 ## 1 Overview
 
-Use one dedicated private Pi Roam project for iMessage and SMS. Each authorized direct or group chat gets its own private session in that project. The plugin supports text, quoted replies, attachments, optional rich text, and chat commands. See [usage and limits](../README.md#usage-and-limits).
+Use one dedicated private Pi Roam project for iMessage and SMS. Each authorized direct or group chat gets its own private session in that project. The plugin supports text, quoted replies, attachments, optional rich text, and chat commands. See [usage](../README.md#usage).
 
 ## 2 System architecture
 
@@ -88,6 +88,8 @@ sequenceDiagram
 ```
 
 Each chat submits its oldest pending input first. A stalled chat leaves the others free to progress. Text uses `SessionControl.send`. For images, `Control.images` calls the native Worker harness with an image mention so the model receives image data. Both use `steer` and the same request ID convention. Quoted text is looked up within the same chat. The self-echo filter requires a direct message whose sender matches the destination account.
+
+The server archives incoming files under `workspace/uploads/<session>/<rowid>/` in the configuration directory. For image previews, macOS `sips` converts HEIC to JPEG and limits the longest edge to 1024 pixels. The model receives the preview. If preview generation fails, the accompanying text still goes through.
 
 ### 3.2 Where replies appear
 

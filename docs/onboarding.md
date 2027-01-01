@@ -125,6 +125,11 @@ SQL
 
 Expand only to approved chats once the pilot works. Check each group's membership and tools first. See [routing, storage and reliability](architecture.md#3-runtime).
 
+### Optional features after the pilot
+
+- **Outgoing files** are off by default on new installations. Check the existing **iMessage attachments** settings on upgrades. In a trusted project, enable `send_file` and disable `manage` to prevent agents from changing these switches. Place approved files in `~/.config/pi-roam-imessage/workspace/outgoing/<session>/`. Pass only the filename to `send_file`. The file goes out with an eligible final reply. Web input in the same run, cancellation or `NO_REPLY` keeps it local.
+- **Rich text** works in direct iMessage chats. Add `"richText": {"enabled": true, "markdown": true}` alongside `chatAllowlist` in `config.json`. This uses the system clipboard and requires Accessibility and permission to control System Events. If the window title does not match the address before pasting, the plugin sends plain text.
+
 ## 6. Diagnose or roll back
 
 | Symptom | Next action |

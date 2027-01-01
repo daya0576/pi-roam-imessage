@@ -125,6 +125,11 @@ SQL
 
 单聊通过后再扩展到其他获准聊天。接入群聊前逐个核对成员和工具权限。参见[消息路由、存储与可靠性](architecture.zh-CN.md#3-运行流程)。
 
+### 试运行通过后的可选功能
+
+- **发送附件**在新安装时默认关闭。升级时先检查已有的 **iMessage attachments** 设置。仅在可信项目中启用 `send_file`，并关闭 `manage`，防止 Agent 更改这些开关。将允许外发的文件放入 `~/.config/pi-roam-imessage/workspace/outgoing/<session>/`。调用 `send_file` 时只传文件名。文件随符合条件的最终回复发出。同一轮中出现 Web 输入、任务取消或返回 `NO_REPLY` 时，文件留在本地。
+- **富文本**仅用于 iMessage 私聊。在 `config.json` 中与 `chatAllowlist` 同级添加 `"richText": {"enabled": true, "markdown": true}`。此功能使用系统剪贴板，需要辅助功能权限和控制 System Events 的权限。粘贴前若窗口标题与收件地址不符，插件会改发纯文本。
+
 ## 6. 排障与回退
 
 | 现象 | 下一步 |
