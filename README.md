@@ -1,7 +1,5 @@
 # iMessage
 
-**English** · [简体中文](README.zh-CN.md)
-
 `daya0576.imessage` connects iMessage to Pi Roam on your Mac.
 
 ## Features
@@ -30,7 +28,7 @@ Continue the same conversation in Messages or Pi Roam. Pi Roam replies in Messag
 
 ## Documentation
 
-[Architecture](docs/architecture.md)
+[Architecture](docs/architecture.md) / [Prompt & Context](docs/prompt-context.md)
 
 ```text
 pi-roam-imessage/
@@ -53,4 +51,6 @@ pi-roam-imessage/
     └── routing.ts           Decide which replies go back to Messages
 ```
 
-Prompt & Context: [English](docs/prompt-context.md) · [简体中文](docs/prompt-context.zh-CN.md)
+---
+
+**English** · [简体中文](README.zh-CN.md)

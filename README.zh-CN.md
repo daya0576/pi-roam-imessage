@@ -1,7 +1,5 @@
 # iMessage
 
-[English](README.md) · **简体中文**
-
 `daya0576.imessage` 在 Mac 上连接 iMessage 和 Pi Roam。
 
 ## 功能特点
@@ -30,7 +28,7 @@
 
 ## 文档
 
-[架构设计](docs/architecture.zh-CN.md)
+[架构设计](docs/architecture.zh-CN.md) / [Prompt 与上下文](docs/prompt-context.zh-CN.md)
 
 ```text
 pi-roam-imessage/
@@ -53,4 +51,6 @@ pi-roam-imessage/
     └── routing.ts           判断哪些回复可以发回「信息」
 ```
 
-Prompt 与上下文：[English](docs/prompt-context.md) · [简体中文](docs/prompt-context.zh-CN.md)
+---
+
+[English](README.md) · **简体中文**
