@@ -23,7 +23,10 @@ export type Dispatch = {
     key: string,
     images: Image[],
   ) => Promise<void>;
-  command: (session: string, action: Action) => Promise<string>;
+  command: (
+    session: string,
+    action: Action,
+  ) => Promise<string | { completion: Promise<string> }>;
   onError?: (where: string, error: unknown) => void;
 };
 export function formatIncoming(
@@ -176,19 +179,23 @@ export class Bridge {
         ["/status", "/stop", "/new", "/compact"].includes(text)
       ) {
         ack.run(chat, id); // Do not replay destructive commands after a lost acknowledgment.
+        const reply = (message: string) => {
+          if (!this.closed && active() && allowed(this.config, chat))
+            this.outbox.enqueue(key, chat, message);
+        };
+        const failed = (error: unknown) => {
+          api.onError?.("command", error);
+          reply("Could not confirm the command result. Check /status.");
+        };
         try {
-          this.outbox.enqueue(
-            key,
-            chat,
-            await api.command(session, text.slice(1) as Action),
-          );
-        } catch (e) {
-          api.onError?.("command", e);
-          this.outbox.enqueue(
-            key,
-            chat,
-            "无法确认命令结果，请用 /status 检查。",
-          );
+          const result = await api.command(session, text.slice(1) as Action);
+          if (typeof result === "string") reply(result);
+          else
+            void result.completion.then(reply, failed).catch((error) =>
+              api.onError?.("command", error),
+            );
+        } catch (error) {
+          failed(error);
         }
         continue;
       }

@@ -25,6 +25,8 @@ import {
   LiveDoc,
   WorkerRuntime,
   type Message,
+  type CompactionResult,
+  type TaskId,
 } from "@earendil-works/pi-roam/v1/worker";
 import {
   answered,
@@ -41,6 +43,7 @@ import type { MentionTypeName } from "@earendil-works/pi-roam/v1/mentions";
 import { Control, Relay, FileTools, switches } from "../own.ts";
 import { imessagePlugin as imessage } from "../plugin.ts";
 import { finalReply, onlyChat, safetyNotice } from "./routing.ts";
+import { compactionReply } from "./compaction.ts";
 import { formatStatus, summarizeContext } from "./status.ts";
 
 export default defineFacet((host, facet) => {
@@ -183,15 +186,31 @@ export default defineFacet((host, facet) => {
           }
           if (action !== "compact")
             await stopConversation(open, current.main, ctx);
-          if (action === "stop") return { text: "已停止。" };
+          if (action === "stop") return { text: "Stopped." };
           const conversation = await open.durable.conversation(id, ctx);
           if (!conversation) throw Error("Missing conversation");
           if (action === "compact") {
-            await conversation.compact(undefined, ctx);
-            return { text: "已请求压缩上下文。" };
+            const live = await open.durable.snapshot(LiveDoc, id, ctx);
+            if (live?.compactions?.some((c) => c.trigger === "manual"))
+              return { text: "Context compaction is already running." };
+            return { task: await conversation.compact(undefined, ctx) };
           }
           await conversation.reset(undefined, ctx);
           return { text: await buildStatus(false) };
+        },
+        waitForCompaction: async ({ task }, ctx) => {
+          const open = await until(harness, (v) => v !== undefined, ctx);
+          if (!open) throw Error("No harness");
+          await open.ready(ctx);
+          const result = await open.durable.waitForTask(
+            task as TaskId<CompactionResult>,
+            ctx,
+          );
+          const text = await compactionReply(result.state.outcome, async (id) => {
+            const write = await open.durable.submission(id, ctx);
+            return (await write?.wait(ctx))?.status === "done";
+          });
+          return { text };
         },
       };
     },

@@ -112,9 +112,9 @@ The `send_file` tool checks the inputs seen so far and stages a snapshot. `onRun
 | `/status` | Worker | Report message count, context usage, model and thinking level. When idle, show a generic notice for a recognized model safety block on a chat-only run. Never replay the input or forward provider details. |
 | `/stop` | Worker | Stop the current run. |
 | `/new` | Worker | Stop the run, reset context in place, and reply with the updated `/status` summary. |
-| `/compact` | Worker | Request context compaction. |
+| `/compact` | Worker | Compact earlier context and report the outcome. |
 
-`/help` works without creating a session. The server dispatches commands directly and queues their results in the same outbox. The `/compact` acknowledgement confirms submission of the request.
+`/help` works without creating a session. The server dispatches commands directly and queues their results in the same outbox. Command replies use English. `/compact` waits for the summary to be written before reporting success. The chat can still receive commands such as `/stop` during compaction.
 
 ## 4 Session management
 

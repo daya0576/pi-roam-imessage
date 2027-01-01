@@ -55,7 +55,7 @@ export async function safetyNotice(
   )
     return "";
   // Never forward provider details or the failed input to the chat.
-  return "\n上一轮被模型安全检查拦截，未生成回复。请检查请求和上下文。换话题时可发 /new 开启新上下文，保留聊天记录。";
+  return "\nThe previous request was blocked by the model’s safety checks. Use /new to start a fresh context without losing chat history.";
 }
 
 export async function finalReply(

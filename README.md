@@ -24,7 +24,7 @@ Continue the same conversation in Messages or Pi Roam. Pi Roam replies in Messag
 | `/status` | Show message count, context usage, and model. |
 | `/stop` | Stop the current run. |
 | `/new` | Reset the context and keep the chat history. |
-| `/compact` | Request a summary of earlier context to free up space. |
+| `/compact` | Summarize earlier context and report the result when finished. |
 
 ## Documentation
 

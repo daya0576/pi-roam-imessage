@@ -193,16 +193,20 @@ export default defineFacet((host) => {
           );
         }, ctx);
 
-      const command = (session: string, action: Action) =>
-        runtime.value.host.root(
-          async (root) =>
-            (
-              await (
-                await root.get(Control, { session: session as SessionId })
-              ).command({ action }, root)
-            ).text,
-          ctx,
-        );
+      const command = async (session: string, action: Action) => {
+        const target = { session: session as SessionId };
+        const result = await runtime.value.host.root(async (root) => {
+          const worker = await root.get(Control, target);
+          return worker.command({ action }, root);
+        }, ctx);
+        if ("text" in result) return result.text;
+        // Start in chat order, then let /stop and /new through during the wait.
+        const completion = runtime.value.host.root(async (root) => {
+          const worker = await root.get(Control, target);
+          return (await worker.waitForCompaction(result, root)).text;
+        }, ctx);
+        return { completion };
+      };
 
       const poll = async (): Promise<number> => {
         let c;

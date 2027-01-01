@@ -1,7 +1,9 @@
 import {
   arr,
   bool,
+  int,
   method,
+  union,
   obj,
   oneOf,
   Server,
@@ -34,8 +36,9 @@ export const Relay = imessage.remote("relay", {
   },
 });
 
+const compaction = obj({ task: int({ min: 1 }) });
 export const Control = imessage.remote("control", {
-  version: 1,
+  version: 2,
   params: { session: SessionId },
   hostAddress: ({ session }) => Session({ session }),
   admission: obj({}),
@@ -50,7 +53,8 @@ export const Control = imessage.remote("control", {
     ),
     command: method(
       obj({ action: oneOf("status", "stop", "new", "compact") }),
-      obj({ text: str() }),
+      union([obj({ text: str() }), compaction]),
     ),
+    waitForCompaction: method(compaction, obj({ text: str() })),
   },
 });

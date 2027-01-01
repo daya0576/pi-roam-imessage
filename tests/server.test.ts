@@ -113,6 +113,7 @@ test(
           call,
           "NO_REPLY",
           "AFTER_SILENCE",
+          "SUMMARY",
         ],
       },
       context,
@@ -258,7 +259,8 @@ test(
       await eventually(() => answered("LOCAL_ONLY"), "missing local response");
       f.add("quiet");
       await eventually(() => answered("NO_REPLY"), "missing silent response");
-      f.add("continue");
+      // Exceed the default 20k-token recent window with prior turns to summarize.
+      f.add("continue " + "x".repeat(90_000));
       await eventually(
         () => readOutbox().some((r) => r.text === "AFTER_SILENCE"),
         "missing next reply",
@@ -266,9 +268,13 @@ test(
       assert.equal(readOutbox().length, 5);
       assert.equal(db.prepare("SELECT COUNT(*) n FROM drafts").get()?.n, 0);
 
+      f.add("/compact");
+      await eventually(() => readOutbox().length >= 6, "missing compact result");
+      assert.equal(readOutbox().at(-1)?.text, "Context compaction completed.");
+
       f.add("/new");
       await eventually(
-        () => readOutbox().length === 6,
+        () => readOutbox().length === 7,
         "expected /new status reply",
       );
       const resetReply = readOutbox().at(-1);
@@ -277,6 +283,13 @@ test(
         resetReply?.text ?? "",
         /^0 msgs · ~\d+\.\d+% \/ 128k\n.+faux-1 · off$/,
       );
+
+      f.add("/compact");
+      await eventually(() => readOutbox().length >= 8, "missing empty result");
+      assert.equal(readOutbox().at(-1)?.text, "Nothing to compact yet.");
+      f.add("/stop");
+      await eventually(() => readOutbox().length >= 9, "missing stop result");
+      assert.equal(readOutbox().at(-1)?.text, "Stopped.");
     } finally {
       db.close();
     }

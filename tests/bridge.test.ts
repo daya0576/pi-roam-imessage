@@ -341,6 +341,35 @@ function setup(t: import("node:test").TestContext) {
   });
   return { dir, f, config };
 }
+test("/compact lets /stop through and replies only after settlement", async (t) => {
+  const { dir, f, config } = setup(t);
+  const bridge = new Bridge(config, dir);
+  t.after(() => bridge.close());
+  const pending = Promise.withResolvers<string>();
+  const api: Dispatch = {
+    ensureSession: async () => "session",
+    send: async () => assert.fail("command sent to model"),
+    command: async (_, action) => {
+      if (action === "compact") return { completion: pending.promise };
+      if (action === "stop") return "Stopped.";
+      throw Error("PRIVATE_DETAIL");
+    },
+  };
+  const replies = () => bridge.db
+    .prepare("SELECT text FROM outbox ORDER BY rowid")
+    .all().map((row) => row.text);
+  f.add("/compact");
+  f.add("/stop");
+  await bridge.receive(api, () => true);
+  assert.deepEqual(replies(), ["Stopped."]);
+  pending.resolve("Context compaction cancelled.");
+  await pending.promise;
+  assert.deepEqual(replies(), ["Stopped.", "Context compaction cancelled."]);
+  f.add("/status");
+  await bridge.receive(api, () => true);
+  assert.equal(replies().at(-1), "Could not confirm the command result. Check /status.");
+});
+
 test("A is stalled across polls, B advances beyond a page, A resumes once in order after restart", async (t) => {
   const { dir, f, config } = setup(t);
   let b = new Bridge(config, dir);
@@ -477,7 +506,7 @@ test("status explains safety blocks only for chat inputs and omits raw details",
     items: [{ kind: INPUT_ENTRY, data: { author: { kind, plugin: "test" } } }],
   })) as unknown as Parameters<typeof safetyNotice>[1];
   const notice = await safetyNotice(failure, read("plugin"), "test");
-  assert.match(notice, /安全检查.*\/new/);
+  assert.match(notice, /safety checks.*\/new/);
   assert.doesNotMatch(notice, /PRIVATE_DETAIL/);
   assert.equal(await safetyNotice(failure, read("person"), "test"), "");
   assert.equal(await safetyNotice({ ...failure, detail: "timeout" }, read("plugin"), "test"), "");
