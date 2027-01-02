@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.1.3]
+
+- Fix missing replies when Pi Roam automatically summarizes a long conversation during a turn. Web or unknown inputs in the same turn still prevent delivery to Messages.
+- Enable `send_file` by default on new installations. Upgrades preserve existing attachment settings. Disable `send_file` under **iMessage attachments** if you do not want the agent to send files.
+
 ## [0.1.2]
 
 - Show message count, context usage, model and thinking level in a two-line `/status` reply. `/new` returns the same summary after resetting the context.
