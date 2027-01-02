@@ -1,5 +1,5 @@
 import { inputAuthor } from "@earendil-works/pi-roam/v1/harness";
-import type { RunEnd, RunEndApi } from "@earendil-works/pi-roam/v1/worker";
+import { CompactionEntry, type RunEnd, type RunEndApi } from "@earendil-works/pi-roam/v1/worker";
 import type { Context } from "@earendil-works/pi-roam/v1";
 
 export type Author = { kind: string; plugin?: string; name?: string };
@@ -32,6 +32,9 @@ export async function onlyChat(
       const author = inputAuthor(entry);
       if (author) {
         authors.push(author);
+      } else if (entry.kind === CompactionEntry.kind) {
+        // A summary is rendered as a user message but introduces no sender.
+        continue;
       } else if (
         entry.kind === "pi.user" ||
         entry.model?.some((m) => m.role === "user")

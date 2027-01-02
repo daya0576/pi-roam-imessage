@@ -104,6 +104,8 @@ Both interfaces share context. Later replies may reference earlier messages. Can
 
 The `send_file` tool checks the inputs seen so far and stages a snapshot. `onRunEnd` checks the complete run before committing the text and its attachments to the outbox together. A later Web input, cancellation or silent result suppresses both.
 
+Automatic context compaction can add a `pi.compaction` summary during a run. It contributes no sender. The run must still contain a Messages input, and a Web or unknown input on either side of the summary still prevents delivery.
+
 ### 3.3 Control commands
 
 | Command | Handler | Result |

@@ -623,6 +623,7 @@ test("end hook checks all pages and rejects web, unknown, aborted, empty and too
     kind: INPUT_ENTRY,
     data: { author: { kind: "plugin", plugin: "test" } },
   };
+  const summary = { kind: CompactionEntry.kind, model: [{ role: "user" }] };
   const check = (second: unknown, text = "ok", e = end) =>
     finalReply(
       e,
@@ -631,12 +632,13 @@ test("end hook checks all pages and rejects web, unknown, aborted, empty and too
           model: [{ role: "assistant", content: [{ type: "text", text }] }],
         }),
         entries: async (_: unknown, _n: number, cursor: unknown) =>
-          cursor ? { items: [second] } : { items: [plugin], next: "next" },
+          cursor ? { items: [second] } : { items: [plugin, summary], next: "next" },
       } as unknown as RunEndApi,
       BACKGROUND_CONTEXT,
       "test",
     );
   assert.equal(await check(plugin), "ok");
+  assert.equal(await check(summary), "ok");
   for (const a of [
     { kind: INPUT_ENTRY, data: { author: { kind: "person" } } },
     { kind: "pi.user" },
