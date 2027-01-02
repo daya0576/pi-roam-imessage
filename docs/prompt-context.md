@@ -40,15 +40,15 @@ Extensions
 │   ├── [On-demand]    Code Mode (1): send_file (basename under workspace/outgoing/<session>/)
 │   ├── [Hook]         onRunEnd enforces reply rules before relaying text or staged files
 │   └── [Per-message]  <sender> + [Replying to] + [Attachments] + @iMessage images
-├── daya0576__memory__tools         Shared structured memory across chats
-│   ├── [Always-on]    Direct tools (4): list_memory, search_memory, load_memory, save_memory
-│   └── [Always-on]    Prompt sections: imessage_memory (rules) + imessage_core (core notes & index)
-├── daya0576__automation__tools     Scheduled jobs & owner reminders (owner DM only)
+├── daya0576__memory__tools         Shared memory.md in private sessions
+│   ├── [Always-on]    Direct tools (2): read_memory, update_memory
+│   └── [Always-on]    Prompt sections: pi_memory_rules + pi_memory
+├── daya0576__automation__tools     Reminders for groups and the owner DM
 │   ├── [Always-on]    1-line <codemode> summary
-│   └── [On-demand]    Code Mode (5): list_automations, create_reminder, cancel_reminder, run_automation, set_automation
-├── daya0576__beaverlife__tools     Read-only personal archive search (owner DM only)
+│   └── [On-demand]    list_automations, create_reminder, cancel_reminder. Owner DM also gets run_automation and set_automation.
+├── daya0576__beaverlife__tools     Read-only archive and Immich access in DMs, groups and Web sessions
 │   ├── [Always-on]    1-line <codemode> summary
-│   └── [On-demand]    Code Mode (3): status, search, get (WeChat, iMessage, Mail, RSS)
+│   └── [On-demand]    Code Mode (3): status, search, get (WeChat, iMessage, Mail, RSS, Immich)
 ├── badlogic__mac_cu__tools         Background macOS/Windows app control
 │   ├── [Always-on]    1-line <codemode> summary
 │   └── [On-demand]    Code Mode (10): status, apps, tree, screenshot, press, type, key, click, scroll, close_menu
@@ -66,8 +66,8 @@ Extensions
 In scripts, the tools you are offered resolve to text, except: ...
 Namespaces of tools scripts can call; a namespace is not a tool, api("<namespace>") shows its tools:
 - badlogic__mac_cu__tools: Computer use: read and operate the apps of a computer (macOS or Windows)...
-- daya0576__automation__tools: Manage private scheduled jobs and owner iMessage reminders.
-- daya0576__beaverlife__tools: Read-only search of personal archive (WeChat, iMessage, Mail, RSS).
+- daya0576__automation__tools: Create, list and cancel reminders in the originating group or owner DM.
+- daya0576__beaverlife__tools: Read-only search of personal archive (WeChat, iMessage, Mail, RSS, Immich).
 - daya0576__imessage__tools: Prepare authorized iMessage attachments.
 - pi__context__tools: Context tools: search and read your earlier messages...
 - rolandkakonyi__browser__tools: Control Chromium beside the chat: navigate, interact, inspect pages...
@@ -133,8 +133,7 @@ Tools run on This device, in ~/.config/pi-roam-imessage/workspace.
 </available_skills>
 
 <!-- Memory extension ([Always-on] sections) -->
-<!-- imessage_memory: lookup & writing rules -->
-<!-- imessage_core: core notes & namespace directory (injected on request) -->
+<!-- pi_memory_rules + pi_memory: lookup & writing rules -->
 ```
 
 ### Direct Tools (`toolsAdded`)
@@ -142,7 +141,7 @@ Tools run on This device, in ~/.config/pi-roam-imessage/workspace.
 Declared alongside the system prompt per session switches:
 
 - **Built-in**: `codemode`, `read`, `write`, `edit`, `bash`, `handoff`
-- **Memory (`[Always-on]`)**: `list_memory`, `search_memory`, `load_memory`, `save_memory`
+- **Memory (`[Always-on]`)**: `read_memory`, `update_memory`
 
 ### Inbound User Message Example
 

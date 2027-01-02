@@ -139,10 +139,10 @@ Server 将收到的附件原件保存在配置目录下的 `workspace/uploads/<s
 | 个性化 Skills（Workspace） | `<workspace>/workspace/.pi/skills/` | 使用该工作目录并启用项目 Skills 的会话 |
 | 模型与思考等级 | Pi Roam 会话设置 | 会话 |
 | 工具权限 | Pi Roam 工具设置 | 项目或会话 |
-| 长期记忆 | `pi-roam-memory`（规划） | 按插件授权 |
-| 提醒事项 | `pi-roam-reminders`（规划） | 按插件授权 |
-| 照片查询 | `pi-roam-immich`（规划） | 按插件授权 |
-| 定时任务 | `pi-roam-automation`（规划） | 按任务配置 |
+| 长期记忆 | 可选 Memory 插件 | 私有主会话 |
+| 提醒事项 | 可选 Automation 插件 | 各群独立管理，本人私聊可管理全部 |
+| 归档和照片 | 可选 BeaverLife 插件和 Immich 技能 | 按工具授权，支持群聊、私聊和 Web |
+| 定时任务管理 | 可选 Automation 插件 | 本人私聊 |
 | 凭据 | 对应服务的 Secrets 或系统钥匙串 | 按服务授权 |
 
 `<workspace>` 指插件配置根目录，默认是 `~/.config/pi-roam-imessage/`。上表中的路径假定你已将项目工作目录设为 `<workspace>/workspace/`。Pi Roam 将项目指令和已启用的 `AGENTS.md` 合入系统提示词。旧版 `SYSTEM.md` 不会自动加载。
@@ -211,7 +211,7 @@ pending → sending → sent
 |---|---|
 | macOS | 完全磁盘访问和控制「信息」的自动化权限覆盖整个 Pi Roam Server 进程。 |
 | 富文本 | 需要辅助功能和控制 System Events 的权限，会使用系统剪贴板和前台「信息」窗口。 |
-| 附件 | 新安装默认关闭 `send_file`，仅在可信项目中开启。只能按文件名选择本会话外发目录中的普通文件。其他文件工具的访问权限需单独限制。 |
+| 附件 | 新安装默认开启 `send_file`。已有开关继续生效，按会话、项目、全局的顺序查看最近的设置。只能按文件名选择本会话外发目录中的普通文件。其他文件工具的访问权限需单独限制。 |
 | Chord RPC | 仅 Server 可调用 `Control`。仅对应会话的 Worker 可调用 `Relay`，收件人由 Server 确定。 |
 | 项目隐私 | 请在 Pi Roam 中将项目设为私有。插件不会强制检查项目的私有状态。共享文件和 Agent 网络的访问权限需单独限制。 |
 | 外部输入 | 只允许可信私聊和群聊。群内所有成员都能发送命令。限制项目工具权限，提示词和 Skills 不承担访问控制。 |

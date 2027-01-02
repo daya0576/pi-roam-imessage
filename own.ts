@@ -15,11 +15,10 @@ import { imessagePlugin as imessage } from "./plugin.ts";
 
 import { toolSwitches } from "@earendil-works/pi-roam/v1/harness";
 export const switches = ["send_file"] as const;
-const spec = toolSwitches(switches, "iMessage attachments");
-export const FileTools = imessage.thing("tools", {
-  ...spec,
-  seed: { ...spec.seed, input: { disabled: ["send_file"] } },
-});
+export const FileTools = imessage.thing(
+  "tools",
+  toolSwitches(switches, "iMessage attachments"),
+);
 
 export const Relay = imessage.remote("relay", {
   version: 1,

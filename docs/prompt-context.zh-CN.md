@@ -40,15 +40,15 @@ Extensions
 │   ├── [按需]      Code Mode（1）：send_file（仅 workspace/outgoing/<session>/ 下的文件名）
 │   ├── [钩子]      onRunEnd 按回复规则核对输入来源，决定是否回传文字和暂存文件
 │   └── [每条消息]  <sender> + [Replying to] + [Attachments] + @iMessage images
-├── daya0576__memory__tools         跨聊天共享结构化记忆
-│   ├── [常驻]      Direct 工具（4）：list_memory, search_memory, load_memory, save_memory
-│   └── [常驻]      Prompt 片段：imessage_memory（读写规则）+ imessage_core（核心笔记与索引）
-├── daya0576__automation__tools     定时任务与所有者提醒（仅限所有者私聊）
+├── daya0576__memory__tools         私有会话共享的 memory.md
+│   ├── [常驻]      Direct 工具（2）：read_memory, update_memory
+│   └── [常驻]      Prompt 片段：pi_memory_rules + pi_memory
+├── daya0576__automation__tools     群聊与本人私聊提醒
 │   ├── [常驻]      <codemode> 1 行摘要
-│   └── [按需]      Code Mode（5）：list_automations, create_reminder, cancel_reminder, run_automation, set_automation
-├── daya0576__beaverlife__tools     只读个人归档检索（仅限所有者私聊）
+│   └── [按需]      list_automations、create_reminder、cancel_reminder。本人私聊另有 run_automation 和 set_automation。
+├── daya0576__beaverlife__tools     私聊、群聊和 Web 会话可只读检索归档和 Immich 相册
 │   ├── [常驻]      <codemode> 1 行摘要
-│   └── [按需]      Code Mode（3）：status, search, get（微信、iMessage、邮件、RSS）
+│   └── [按需]      Code Mode（3）：status, search, get（微信、iMessage、邮件、RSS、Immich）
 ├── badlogic__mac_cu__tools         后台操作 macOS/Windows 应用
 │   ├── [常驻]      <codemode> 1 行摘要
 │   └── [按需]      Code Mode（10）：status, apps, tree, screenshot, press, type, key, click, scroll, close_menu
@@ -66,8 +66,8 @@ Extensions
 In scripts, the tools you are offered resolve to text, except: ...
 Namespaces of tools scripts can call; a namespace is not a tool, api("<namespace>") shows its tools:
 - badlogic__mac_cu__tools: Computer use: read and operate the apps of a computer (macOS or Windows)...
-- daya0576__automation__tools: Manage private scheduled jobs and owner iMessage reminders.
-- daya0576__beaverlife__tools: Read-only search of personal archive (WeChat, iMessage, Mail, RSS).
+- daya0576__automation__tools: Create, list and cancel reminders in the originating group or owner DM.
+- daya0576__beaverlife__tools: Read-only search of personal archive (WeChat, iMessage, Mail, RSS, Immich).
 - daya0576__imessage__tools: Prepare authorized iMessage attachments.
 - pi__context__tools: Context tools: search and read your earlier messages...
 - rolandkakonyi__browser__tools: Control Chromium beside the chat: navigate, interact, inspect pages...
@@ -133,8 +133,7 @@ Tools run on This device, in ~/.config/pi-roam-imessage/workspace.
 </available_skills>
 
 <!-- Memory 扩展（[常驻] 片段） -->
-<!-- imessage_memory：记忆检索与写入规则 -->
-<!-- imessage_core：核心笔记与命名空间索引（请求时注入） -->
+<!-- pi_memory_rules + pi_memory：记忆检索与写入规则 -->
 ```
 
 ### Direct Tools（`toolsAdded`）
@@ -142,7 +141,7 @@ Tools run on This device, in ~/.config/pi-roam-imessage/workspace.
 按会话的工具开关随 System Prompt 一并声明：
 
 - **内置**：`codemode`、`read`、`write`、`edit`、`bash`、`handoff`
-- **Memory（`[常驻]`）**：`list_memory`、`search_memory`、`load_memory`、`save_memory`
+- **Memory（`[常驻]`）**：`read_memory`、`update_memory`
 
 ### 入站 User Message 示例
 

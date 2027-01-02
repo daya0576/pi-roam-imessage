@@ -41,7 +41,7 @@
 - **原因**：`SessionControl.send` 的 `ServerInput` 仅支持 `text: string`，不直接携带二进制图片数组。
 - **调研中看到的做法**（Discord / Slack / Telegram 全部如此）：
   - **入站**：在 Worker 暴露 `location()` 方法查到当前会话工作目录（见 `badlogic/pi-roam-discord/channel-worker.ts`），将收到的图片/附件落盘到该目录的 uploads 子目录，在文本里附上路径，由 Agent 原生调用 `read` 查看图片或文件；
-  - **出站**：用 `switchedTools` 注册 `send_file({ path, message? })` 工具，让 Agent 显式决定何时发文件，并允许管理员在 Settings 里一键开关。
+  - **出站**：用 `switchedTools` 注册 `send_file({ name })` 工具，让 Agent 显式决定何时发文件，并允许管理员在 Settings 里一键开关。
 
 ### 控制命令：走自定义 Worker Contract，不经过大模型
 

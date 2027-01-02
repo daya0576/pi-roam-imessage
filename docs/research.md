@@ -38,7 +38,7 @@ The [Discord worker](https://github.com/badlogic/pi-roam-discord/blob/main/worke
 `SessionControl.send` accepts a `ServerInput` with a `text` field and no binary image array. The Discord, Slack, and Telegram integrations reviewed use files to bridge that gap.
 
 - **Incoming files** — Expose `location()` on the worker, as in `badlogic/pi-roam-discord/channel-worker.ts`. Copy files to the session’s `uploads/` directory and include their paths in the input for the native `read` tool.
-- **Outgoing files** — Register `send_file({ path, message? })` with `switchedTools` so administrators can enable or disable it in Settings.
+- **Outgoing files** — Register `send_file({ name })` with `switchedTools` so administrators can enable or disable it in Settings.
 
 ### Handle control commands directly
 

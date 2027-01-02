@@ -44,8 +44,8 @@ async function eventually(
   assert.fail(label);
 }
 
-test(
-  "Pi Roam server provisions named private sessions and relays simulated DM + group replies",
+for (const useGroup of [false, true]) test(
+  `Simulated attachment delivery in a ${useGroup ? "group with default tools" : "DM with project tools"}`,
   { timeout: 90000 },
   async (t) => {
     const root = fileURLToPath(new URL("../", import.meta.url));
@@ -141,8 +141,8 @@ test(
       context,
     );
 
-    // Only this trusted project may send files. Keep management disabled.
-    await server.host.root(async (ctx) => {
+    // Exercise both inherited defaults and an existing project override.
+    if (!useGroup) await server.host.root(async (ctx) => {
       await makeThing(
         await ctx.get(Things, {}),
         FileTools,
@@ -175,8 +175,11 @@ test(
     const stateDb = join(dir, "fixture.sqlite");
     await eventually(() => existsSync(stateDb), "listener did not start");
 
-    f.add("test");
-    f.add("/status", 2);
+    const active = useGroup ? 2 : 1;
+    const chat = useGroup ? group : "iMessage;-;fixture";
+    const other = useGroup ? "iMessage;-;fixture" : group;
+    f.add("test", active);
+    f.add("/status", useGroup ? 1 : 2);
 
     const readOutbox = () => {
       const db = new DatabaseSync(stateDb, { readOnly: true });
@@ -196,13 +199,13 @@ test(
     );
     const results = readOutbox();
     assert.equal(
-      results.find((r) => r.chat === "iMessage;-;fixture")?.text,
+      results.find((r) => r.chat === chat)?.text,
       "BRIDGE_OK",
     );
-    const groupStatus = results.find((r) => r.chat === group)?.text;
-    assert.ok(groupStatus);
+    const otherStatus = results.find((r) => r.chat === other)?.text;
+    assert.ok(otherStatus);
     assert.match(
-      groupStatus,
+      otherStatus,
       /^0 msgs · ~0\.0% \/ 128k\n.+faux-1 · off$/,
     );
 
@@ -212,7 +215,7 @@ test(
       const bound = db.prepare("SELECT chat, session FROM chats").all();
       assert.equal(bound.length, 2);
       const session = String(
-        bound.find((r) => r.chat === "iMessage;-;fixture")!.session,
+        bound.find((r) => r.chat === chat)!.session,
       );
       const outgoing = join(folder, "outgoing", session);
       mkdirSync(outgoing, { recursive: true });
@@ -221,7 +224,7 @@ test(
       mkdirSync(raw);
       const path = join(raw, "test.png");
       writeFileSync(path, png);
-      f.add("image-check", 1, 0, 0, {
+      f.add("image-check", active, 0, 0, {
         attachment: { filename: path, mimeType: "image/png" },
       });
       await eventually(() => readOutbox().length >= 4, "image or file missing");
@@ -230,7 +233,7 @@ test(
         JSON.stringify(readOutbox()),
       );
       assert.ok(
-        readOutbox().some((r) => r.text === "ok.pdf"),
+        readOutbox().some((r) => r.chat === chat && r.text === "ok.pdf"),
         JSON.stringify(readOutbox()),
       );
       const target = { session: session as SessionId };
@@ -257,10 +260,10 @@ test(
           context,
         );
       await eventually(() => answered("LOCAL_ONLY"), "missing local response");
-      f.add("quiet");
+      f.add("quiet", active);
       await eventually(() => answered("NO_REPLY"), "missing silent response");
       // Exceed the default 20k-token recent window with prior turns to summarize.
-      f.add("continue " + "x".repeat(90_000));
+      f.add("continue " + "x".repeat(90_000), active);
       await eventually(
         () => readOutbox().some((r) => r.text === "AFTER_SILENCE"),
         "missing next reply",
@@ -268,26 +271,26 @@ test(
       assert.equal(readOutbox().length, 5);
       assert.equal(db.prepare("SELECT COUNT(*) n FROM drafts").get()?.n, 0);
 
-      f.add("/compact");
+      f.add("/compact", active);
       await eventually(() => readOutbox().length >= 6, "missing compact result");
       assert.equal(readOutbox().at(-1)?.text, "Context compaction completed.");
 
-      f.add("/new");
+      f.add("/new", active);
       await eventually(
         () => readOutbox().length === 7,
         "expected /new status reply",
       );
       const resetReply = readOutbox().at(-1);
-      assert.equal(resetReply?.chat, "iMessage;-;fixture");
+      assert.equal(resetReply?.chat, chat);
       assert.match(
         resetReply?.text ?? "",
         /^0 msgs · ~\d+\.\d+% \/ 128k\n.+faux-1 · off$/,
       );
 
-      f.add("/compact");
+      f.add("/compact", active);
       await eventually(() => readOutbox().length >= 8, "missing empty result");
       assert.equal(readOutbox().at(-1)?.text, "Nothing to compact yet.");
-      f.add("/stop");
+      f.add("/stop", active);
       await eventually(() => readOutbox().length >= 9, "missing stop result");
       assert.equal(readOutbox().at(-1)?.text, "Stopped.");
     } finally {

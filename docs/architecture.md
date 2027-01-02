@@ -139,10 +139,10 @@ The legacy single-chat configuration uses its fixed session and `start` position
 | Personalized skills (Workspace) | `<workspace>/workspace/.pi/skills/` | Sessions using this working folder with Project skills enabled |
 | Model and thinking level | Pi Roam session settings | Session |
 | Tool permissions | Pi Roam tool settings | Project or session |
-| Long-term memory | `pi-roam-memory` (planned) | Per plugin grant |
-| Reminders | `pi-roam-reminders` (planned) | Per plugin grant |
-| Photo search | `pi-roam-immich` (planned) | Per plugin grant |
-| Scheduled tasks | `pi-roam-automation` (planned) | Per task |
+| Long-term memory | Optional Memory plugin | Private main sessions |
+| Reminders | Optional Automation plugin | Each group manages its own reminders. The owner DM can manage all reminders. |
+| Archive and photos | Optional BeaverLife plugin and Immich skill | Tool grants for groups, DMs and Web sessions |
+| Schedule administration | Optional Automation plugin | Owner DM |
 | Credentials | Service secrets or system keychain | Per service grant |
 
 `<workspace>` denotes the plugin configuration root, `~/.config/pi-roam-imessage/` by default. The paths above assume you set the project’s working folder to `<workspace>/workspace/`. Pi Roam includes project instructions and enabled `AGENTS.md` files in the system prompt. It does not automatically load the legacy `SYSTEM.md`.
@@ -211,7 +211,7 @@ Recovery checks the rendered text or the unique attachment filename in newer out
 |---|---|
 | macOS | Full Disk Access and Messages automation permissions cover the entire Pi Roam server process. |
 | Rich text | Requires Accessibility and System Events automation. Uses the system clipboard and foreground Messages window. |
-| Attachments | `send_file` is off by default for new installations. Enable it only in trusted projects. Only regular files by basename in the session’s export folder are eligible. Restrict other filesystem tools separately. |
+| Attachments | `send_file` defaults to on. Saved settings persist. The nearest session, project or global setting applies. Only regular files by basename in the session’s export folder are eligible. Restrict other filesystem tools separately. |
 | Chord RPC | Only the server can call `Control`. Only the session’s own worker can call its `Relay`. The server determines the recipient. |
 | Project privacy | Set the project to Private in Pi Roam. The plugin does not enforce project privacy. Restrict access to shared files and agent networks separately. |
 | External input | Allow only trusted chats. Any group member can issue commands. Limit project tools. Prompts and skills do not enforce access control. |

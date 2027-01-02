@@ -62,7 +62,7 @@ mkdir -p "$HOME/.config/pi-roam-imessage/workspace"
 ```
 
 3. Use `pi__things__workspace__workspaces` to find the intended parent and any existing project. Reuse a verified dedicated private project. Otherwise use `pi__coding__project__make` with the parent `workspace`, `name: "iMessage"`, `private: true`, the absolute `workspace/` folder above and a model offered in that project. If the agent lacks Admin, have the owner create the private project. Save the returned **project** `workspace` UUID, never a session ID or the project name.
-4. Verify privacy, folder, model and effective tool permissions in the target project. Keep agent networking, filesystem access and tool management restricted. Every member of an allowed group can issue commands. Use project Instructions and, if enabled, `workspace/AGENTS.md` for behavior. Review inherited settings before copying old prompts. Legacy `SYSTEM.md` is not loaded automatically. Leave `send_file` off for the pilot.
+4. Verify privacy, folder, model and effective tool permissions in the target project. Keep agent networking, filesystem access and tool management restricted. Every member of an allowed group can issue commands. Use project Instructions and, if enabled, `workspace/AGENTS.md` for behavior. Review inherited settings before copying old prompts. Legacy `SYSTEM.md` is not loaded automatically. Check `send_file` before the pilot. Disable it if outgoing files are outside the approved scope.
 
 ## 4. Prepare one exact chat and activate last
 
@@ -127,7 +127,7 @@ Expand only to approved chats once the pilot works. Check each group's membershi
 
 ### Optional features after the pilot
 
-- **Outgoing files** are off by default on new installations. Check the existing **iMessage attachments** settings on upgrades. In a trusted project, enable `send_file` and disable `manage` to prevent agents from changing these switches. Place approved files in `~/.config/pi-roam-imessage/workspace/outgoing/<session>/`. Pass only the filename to `send_file`. The file goes out with an eligible final reply. Web input in the same run, cancellation or `NO_REPLY` keeps it local.
+- **Outgoing files** default to on for new installations. Existing **iMessage attachments** settings persist. Verify `send_file` in the target chat, checking session, project and global settings in that order. Disable `manage` to prevent agents from changing these switches. Place approved files in `~/.config/pi-roam-imessage/workspace/outgoing/<session>/`. Pass only the filename to `send_file`. The file goes out with an eligible final reply. Web input in the same run, cancellation or `NO_REPLY` keeps it local.
 - **Rich text** works in direct iMessage chats. Add `"richText": {"enabled": true, "markdown": true}` alongside `chatAllowlist` in `config.json`. This uses the system clipboard and requires Accessibility and permission to control System Events. If the window title does not match the address before pasting, the plugin sends plain text.
 
 ## 6. Diagnose or roll back

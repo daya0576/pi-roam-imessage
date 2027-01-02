@@ -62,7 +62,7 @@ mkdir -p "$HOME/.config/pi-roam-imessage/workspace"
 ```
 
 3. 用 `pi__things__workspace__workspaces` 查找目标父级和已有项目。优先复用已核验的专用私有项目。需要新建时，用 `pi__coding__project__make`，传入父级 `workspace`、`name: "iMessage"`、`private: true`、上面 `workspace/` 的绝对路径及目标项目可用的模型。若 Agent 缺少 Admin 权限，请用户创建私有项目。保存返回的**项目** `workspace` UUID，不能填会话 ID 或项目名。
-4. 在目标项目里核对私有状态、工作目录、模型和实际生效的工具权限。限制 Agent 互通、文件访问和工具管理权限。获准群聊的每位成员都能发命令。行为指令放在项目 Instructions 和已启用的 `workspace/AGENTS.md` 中。迁移旧提示词之前先核对继承设置。旧 `SYSTEM.md` 不会自动加载。试运行阶段保持 `send_file` 关闭。
+4. 在目标项目里核对私有状态、工作目录、模型和实际生效的工具权限。限制 Agent 互通、文件访问和工具管理权限。获准群聊的每位成员都能发命令。行为指令放在项目 Instructions 和已启用的 `workspace/AGENTS.md` 中。迁移旧提示词之前先核对继承设置。旧 `SYSTEM.md` 不会自动加载。试运行前核对 `send_file`，未授权外发附件时将它关闭。
 
 ## 4. 精确选择一个聊天，最后启用
 
@@ -127,7 +127,7 @@ SQL
 
 ### 试运行通过后的可选功能
 
-- **发送附件**在新安装时默认关闭。升级时先检查已有的 **iMessage attachments** 设置。仅在可信项目中启用 `send_file`，并关闭 `manage`，防止 Agent 更改这些开关。将允许外发的文件放入 `~/.config/pi-roam-imessage/workspace/outgoing/<session>/`。调用 `send_file` 时只传文件名。文件随符合条件的最终回复发出。同一轮中出现 Web 输入、任务取消或返回 `NO_REPLY` 时，文件留在本地。
+- **发送附件**在新安装时默认开启。升级会保留已有的 **iMessage attachments** 设置。按会话、项目、全局的顺序核对目标聊天实际生效的 `send_file` 开关。关闭 `manage`，防止 Agent 更改这些开关。将允许外发的文件放入 `~/.config/pi-roam-imessage/workspace/outgoing/<session>/`。调用 `send_file` 时只传文件名。文件随符合条件的最终回复发出。同一轮中出现 Web 输入、任务取消或返回 `NO_REPLY` 时，文件留在本地。
 - **富文本**仅用于 iMessage 私聊。在 `config.json` 中与 `chatAllowlist` 同级添加 `"richText": {"enabled": true, "markdown": true}`。此功能使用系统剪贴板，需要辅助功能权限和控制 System Events 的权限。粘贴前若窗口标题与收件地址不符，插件会改发纯文本。
 
 ## 6. 排障与回退
